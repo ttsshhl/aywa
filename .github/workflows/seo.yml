@@ -30,6 +30,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Собрать страницы документов
+        run: node tools/build-docs.mjs
+
       - name: Собрать страницы лотов
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

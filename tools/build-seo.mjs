@@ -300,6 +300,9 @@ async function main() {
   await writeFile(path.join(OUT, 'c', 'index.html'), hub);
   urls.push({ loc: `${SITE}/c/`, pri: '0.9', freq: 'daily' });
 
+  for (const d of ['rules', 'oferta', 'privacy', 'requisites'])
+    urls.push({ loc: `${SITE}/docs/${d}/`, pri: '0.3', freq: 'monthly' });
+
   const today = new Date().toISOString().slice(0, 10);
   await writeFile(path.join(OUT, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
