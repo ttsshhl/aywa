@@ -11,6 +11,20 @@
 <meta property="og:description" content="Приложения, игры, боты и сервисы с живой аудиторией и выручкой. Сделка под защитой площадки.">
 <meta property="og:locale" content="ru_RU">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=112450984', 'ym');
+
+    ym(112450984, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/112450984" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -828,6 +842,24 @@ function openOwner(){
   });
 }
 
+const METRIKA_ID = 112450984;
+const SITE_TITLE = 'Айва — маркетплейс готовых проектов';
+/* Одностраничное приложение: адрес меняется без перезагрузки,
+   поэтому просмотр отправляем в Метрику руками. */
+let lastHit = location.href;
+function pageTitle(){
+  if(state.view === 'listing'){ const l = find(state.id); if(l) return `${l.title} — Айва`; }
+  const names = {cabinet:'Кабинет', sell:'Продать проект', pay:'Оплата',
+                 deal:'Сделка', chat:'Переписка', admin:'Панель владельца'};
+  return names[state.view] ? `${names[state.view]} — Айва` : SITE_TITLE;
+}
+function trackView(){
+  document.title = pageTitle();
+  if(typeof ym !== 'function' || location.href === lastHit) return;
+  ym(METRIKA_ID, 'hit', location.href, {title:document.title, referer:lastHit});
+  lastHit = location.href;
+}
+
 const app = document.getElementById('app');
 const money = n => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -909,7 +941,7 @@ function go(view, id){
   state.view = view; if(id) state.id = id;
   const h = hashFor(view);
   if(h !== location.hash) history.pushState({view}, '', h);
-  window.scrollTo(0,0); render();
+  window.scrollTo(0,0); render(); trackView();
 }
 function toast(t){
   const el = document.getElementById('toast');
@@ -1814,7 +1846,7 @@ document.getElementById('logo').onclick=()=>go('catalog');
 window.addEventListener('popstate', () => {
   if(location.hash === '#owner'){ openOwner(); return; }
   const m = document.getElementById('modal'); if(m) m.innerHTML = '';
-  applyHash(); window.scrollTo(0,0); render();
+  applyHash(); window.scrollTo(0,0); render(); trackView();
 });
 window.addEventListener('hashchange', () => { if(location.hash === '#owner' && state.view !== 'admin') openOwner(); });
 /* «Назад» может вернуть страницу из кеша браузера — приводим её в чувство */
@@ -1828,6 +1860,7 @@ window.addEventListener('pageshow', e => {
   renderNav();
   applyHash();
   render();                       // страница на экране, дальше догружаем фоном
+  document.title = pageTitle();
 
   await loadRemote();
   booting = false;
