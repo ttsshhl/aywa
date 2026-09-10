@@ -48,14 +48,15 @@ header{border-bottom:1px solid var(--line);background:rgba(245,244,239,.86);back
 .brand:hover svg{transform:rotate(-6deg) scale(1.06)}
 .head nav{display:flex;align-items:center;gap:4px}
 .topbar{background:var(--card);border-bottom:1px solid var(--line)}
-@media (min-width:1380px){
+/* Слева от каталога — только когда там реально хватает места на одну строку.
+   Ниже этой ширины счётчик остаётся полосой над шапкой. */
+@media (min-width:1780px){
   .topbar{background:none;border-bottom:0;height:0;overflow:visible}
   .topbar .wrap{padding:0}
-  .sold{position:fixed;left:26px;top:146px;z-index:40;height:auto;max-width:188px;
-    flex-wrap:wrap;white-space:normal;line-height:1.4;gap:6px 8px;
-    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;
-    box-shadow:0 12px 26px -20px rgba(18,20,18,.55)}
-  .sold b{width:100%;font-size:15px}
+  .sold{position:fixed;left:28px;top:112px;z-index:40;height:auto;width:max-content;
+    white-space:nowrap;gap:9px;line-height:1;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 16px;
+    box-shadow:0 12px 26px -20px rgba(18,20,18,.5)}
 }
 .sold{display:flex;align-items:center;gap:8px;height:34px;font-size:12.5px;color:var(--muted);white-space:nowrap}
 .sold i{width:8px;height:8px;border-radius:50%;background:#F09A2B;flex:none;
