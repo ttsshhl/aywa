@@ -67,7 +67,7 @@ header{border-bottom:1px solid var(--line);background:rgba(245,244,239,.86);back
 @media (min-width:1780px){
   .topbar{background:none;border-bottom:0;height:0;overflow:visible}
   .topbar .wrap{padding:0}
-  .sold{position:fixed;left:28px;top:112px;z-index:40;height:auto;width:max-content;
+  .sold{position:fixed;left:28px;top:12px;z-index:40;height:auto;width:max-content;
     white-space:nowrap;gap:9px;line-height:1;
     background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 16px;
     box-shadow:0 12px 26px -20px rgba(18,20,18,.5)}
@@ -113,6 +113,13 @@ header{border-bottom:1px solid var(--line);background:rgba(245,244,239,.86);back
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .chip[aria-pressed="true"] i{color:rgba(255,255,255,.6)}
 .sortbox{display:flex;align-items:center;gap:8px;margin-left:auto}
+.bar-2{padding:0 0 11px;gap:14px}
+.search{position:relative;display:block;flex:1;max-width:340px}
+.search input{width:100%;padding:8px 12px 8px 33px;border:1px solid var(--line2);border-radius:9px;
+  background:var(--card);font-size:14px}
+.search input::placeholder{color:var(--faint)}
+.search input:focus{outline:0;border-color:var(--quince);box-shadow:0 0 0 3px var(--quince-soft)}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--faint)}
 select{padding:5px 26px 5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:12.5px;color:var(--ink);appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6'><path d='M1 1l3.5 3.5L8 1' fill='none' stroke='%235E635E' stroke-width='1.4'/></svg>");background-repeat:no-repeat;background-position:right 10px center}
 
 /* ── список стартапов ──────────────────────────────────── */
@@ -342,6 +349,7 @@ footer button:hover{color:var(--ink)}
   .chip{padding:7px 12px}         /* палец, а не курсор */
   .qf,.tab{min-height:34px}
   .bar-in{padding:10px 0 8px}
+  .search{max-width:none}
   .sold{font-size:11.5px;gap:7px}
   .sold span{overflow:hidden;text-overflow:ellipsis}
   .bar{margin:0 -18px;padding:0 18px}
@@ -821,7 +829,7 @@ const DEMO_ORDERS = [
 
 let store = {user:null, session:null, listings:[], orders:[], chats:{}, seeded:false};
 let state = {view:'catalog', tab:'deals', cat:'Все', q:'', sort:'new', id:null, chatId:null, dealId:null,
-             method:'sbp'};
+             q:'', method:'sbp'};
 let pending = null;
 let sellShots = [];                  // снимки, выбранные в форме продавца
 let editId = null;                   // правим существующее объявление, а не создаём
@@ -1017,7 +1025,7 @@ function openAuth(reason){
 }
 
 /* Витрина доверия: базовая сумма плюс всё, что закрыто через площадку. */
-const SOLD_BASE = 259500;
+const SOLD_BASE = 273500;
 function soldTotal(){
   return SOLD_BASE + store.orders.filter(o => o.status === 'Завершена').reduce((s, o) => s + o.price, 0);
 }
@@ -1109,6 +1117,10 @@ function assetRow(l){
 function viewCatalog(){
   let list = all();
   if(state.cat !== 'Все') list = list.filter(l => l.cat === state.cat);
+  if(state.q.trim()){
+    const q = state.q.trim().toLowerCase();
+    list = list.filter(l => `${l.title} ${l.tagline} ${l.cat} ${l.stack||''} ${l.desc||''}`.toLowerCase().includes(q));
+  }
   if(state.sort === 'cheap') list.sort((a,b)=>a.price-b.price);
   if(state.sort === 'rich')  list.sort((a,b)=>b.price-a.price);
   if(state.sort === 'mrr')   list.sort((a,b)=>b.mrr-a.mrr);
@@ -1120,6 +1132,12 @@ function viewCatalog(){
   <div class="bar">
     <div class="bar-in">
       <div class="cats">${ORDER.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${state.cat===c}">${catIcon(c, 14, true)}${c}<i>${cnt(c)}</i></button>`).join('')}</div>
+    </div>
+    <div class="bar-in bar-2">
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Поиск по названию, стеку, описанию" value="${esc(state.q)}">
+      </label>
       <div class="sortbox">
         <select id="sort" aria-label="Сортировка">
           <option value="new"${state.sort==='new'?' selected':''}>Сначала новые</option>
@@ -1128,6 +1146,7 @@ function viewCatalog(){
           <option value="mrr"${state.sort==='mrr'?' selected':''}>По выручке</option>
         </select>
       </div>
+    </div>
   </div>
 
   <div class="reg">
@@ -1792,6 +1811,12 @@ function bind(){
   const s=document.getElementById('sort'); if(s) s.onchange=e=>{ state.sort=e.target.value; render(); };
   const p=document.getElementById('pprice'); if(p) p.oninput=calc;
   const so=document.getElementById('sendOrder'); if(so) so.onclick=submitOrder;
+  const qf=document.getElementById('q');
+  if(qf) qf.oninput=debounce(e=>{
+    state.q=e.target.value; render();
+    const el=document.getElementById('q');
+    if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }, 220);
   const sl=document.getElementById('sendListing'); if(sl) sl.onclick=submitListing;
   const pg=document.getElementById('payGo'); if(pg) pg.onclick=pay;
   const ms=document.getElementById('msend'); if(ms) ms.onclick=sendMsg;
