@@ -183,6 +183,9 @@ select{padding:5px 26px 5px 10px;border:1px solid var(--line);border-radius:8px;
 .line{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;color:var(--muted);padding:4px 0}
 .line b{font-weight:500;color:var(--ink)}
 .stack{display:flex;flex-direction:column;gap:8px}
+.share{display:flex;gap:8px;margin-top:2px}
+.share .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--muted)}
+.share .btn:hover{color:var(--ink)}
 
 /* ── страница проекта ──────────────────────────────────── */
 .detail{display:grid;grid-template-columns:1fr 300px;gap:56px;align-items:start;padding-bottom:76px}
@@ -868,6 +871,35 @@ function trackView(){
   lastHit = location.href;
 }
 
+/* Ссылка на лот. Ведём на статическую страницу — у неё есть заголовок,
+   описание и превью, которое разворачивает Telegram. Для объявлений
+   на проверке такой страницы ещё нет, поэтому даём адрес внутри каталога. */
+const TRANSLIT = {'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i',
+  'й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f',
+  'х':'h','ц':'c','ч':'ch','ш':'sh','щ':'sch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
+const slugify = v => String(v || '').toLowerCase().split('')
+  .map(ch => TRANSLIT[ch] !== undefined ? TRANSLIT[ch] : ch).join('')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'proekt';
+function shareUrl(l){
+  return l.status === 'Опубликовано'
+    ? `${location.origin}/p/${slugify(l.title)}-${slugify(l.id)}/`
+    : `${location.origin}/#/p/${encodeURIComponent(l.id)}`;
+}
+async function shareListing(id){
+  const l = find(id); if(!l) return;
+  const url = shareUrl(l);
+  if(navigator.share){
+    try{ await navigator.share({title:`${l.title} — ${money(l.price)}`, text:l.tagline, url}); return; }
+    catch(e){ if(e.name === 'AbortError') return; }    // человек передумал
+  }
+  try{
+    await navigator.clipboard.writeText(url);
+    toast('Ссылка скопирована');
+  }catch(e){
+    prompt('Скопируйте ссылку на проект:', url);       // запасной путь
+  }
+}
+
 const app = document.getElementById('app');
 const money = n => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1188,6 +1220,14 @@ function viewListing(){
       <div class="stack">
         <button class="btn btn-primary btn-lg" data-order="${l.id}">Оформить заказ</button>
         <button class="btn btn-lg" data-chat="${l.id}">Написать продавцу</button>
+        <div class="share">
+          <button class="btn btn-sm" data-share="${l.id}">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M9 4.5V2.5L13 6.5L9 10.5V8.4C6 8.4 4 9.2 2.5 11.5C3 8 4.5 4.5 9 4.5Z" stroke-linejoin="round"/>
+            </svg>Поделиться
+          </button>
+          <a class="btn btn-sm" href="https://t.me/share/url?url=${encodeURIComponent(shareUrl(l))}&text=${encodeURIComponent(l.title + ' — ' + money(l.price))}" target="_blank" rel="noopener">В Telegram</a>
+        </div>
       </div>
       <hr>
       <div class="line"><span>Продавец</span><b>${esc(l.seller||'вы')}</b></div>
@@ -1619,7 +1659,10 @@ function viewCabinet(){
       <span class="item-m">${l.status==='Опубликовано'?'в каталоге':'проверяем карточку'}, на руки ${money(l.price*(1-FEE))}${(l.shots||[]).length?`, ${l.shots.length} ${plural(l.shots.length,'скриншот','скриншота','скриншотов')}`:', без скриншотов'}</span></span>
       <span style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
         <span class="price num">${money(l.price)}<small>комиссия ${money(l.price*FEE)}</small></span>
-        <button class="btn btn-sm" data-edit="${l.id}">Редактировать</button>
+        <span style="display:flex;gap:6px">
+          <button class="btn btn-sm" data-share="${l.id}">Ссылка</button>
+          <button class="btn btn-sm" data-edit="${l.id}">Редактировать</button>
+        </span>
       </span></div>`).join('')
       : `<div class="empty"><b>Вы ещё ничего не продаёте</b>Размещение бесплатное.
          <div style="margin-top:16px"><button class="btn btn-primary" data-go="sell">Выставить проект</button></div></div>`,
@@ -1797,6 +1840,7 @@ function bind(){
   });
 
   app.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>openShot(b.dataset.shot));
+  app.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareListing(b.dataset.share));
   const fi=document.getElementById('pshots'), dz=document.getElementById('pdrop');
   if(fi && dz){
     dz.onclick=()=>fi.click();
