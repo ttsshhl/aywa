@@ -1729,7 +1729,8 @@ function viewAdmin(){
         <span class="cell num" data-l="Сумма:">${money(x.price)}</span>
         <span class="cell num" data-l="Комиссия:">${x.status==='Завершена'?money(x.price*FEE):'—'}</span>
         <span class="cell" data-l="Статус:"><select data-status="${x.id}">${ADMIN_STATUSES.map(s=>`<option${s===x.status?' selected':''}>${s}</option>`).join('')}</select>
-          ${['Оплачена','Доступы переданы','Спор'].includes(x.status)?`<button class="btn btn-sm btn-bad" data-refund="${x.id}" style="margin-top:6px">Вернуть деньги</button>`:''}</span>
+          ${['Оплачена','Доступы переданы','Спор'].includes(x.status)?`<button class="btn btn-sm btn-bad" data-refund="${x.id}" style="margin-top:6px">Вернуть деньги</button>`:''}
+          ${x.status==='Ожидает оплаты'?`<button class="btn btn-sm" data-remind="${x.id}" style="margin-top:6px">Напомнить об оплате</button>`:''}</span>
       </div>`).join('')}
     </div>
 
@@ -1822,6 +1823,16 @@ function bind(){
   app.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{ state.dealId=b.dataset.pay; go('pay'); });
   app.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>act(b.dataset.cancel,'cancel'));
   app.querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>act(b.dataset.accept,'accept'));
+  app.querySelectorAll('[data-remind]').forEach(b=>b.onclick=async ()=>{
+    b.disabled = true; const was = b.textContent; b.textContent = 'Отправляем…';
+    try{
+      // письмо шлёт база: ключи и секреты не должны попадать в браузер
+      const r = await sbFetch('/rest/v1/rpc/remind_payment', {method:'POST',
+        body:JSON.stringify({p_order_id:b.dataset.remind})});
+      toast(typeof r === 'string' ? r : 'Напоминание отправлено');
+    }catch(e){ toast('Не удалось отправить: ' + e.message); }
+    b.disabled = false; b.textContent = was;
+  });
   app.querySelectorAll('[data-refund]').forEach(b=>b.onclick=async ()=>{
     if(!confirm('Вернуть деньги покупателю по сделке ' + b.dataset.refund + '?')) return;
     b.disabled = true;
