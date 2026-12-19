@@ -1057,7 +1057,7 @@ function openAuth(reason){
 }
 
 /* Витрина доверия: базовая сумма плюс всё, что закрыто через площадку. */
-const SOLD_BASE = 273500;
+const SOLD_BASE = 319500;
 function soldTotal(){
   return SOLD_BASE + store.orders.filter(o => o.status === 'Завершена').reduce((s, o) => s + o.price, 0);
 }
